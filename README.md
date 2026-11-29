@@ -50,7 +50,7 @@ That’s all: nothing else to install. The extension is signed by Mozilla, it st
 ## Using it on Board Game Arena
 
 1. Open a finished Carcassonne game or a replay on BGA.
-2. Click the 🏰 button added by the extension, choose your player and the analysis time.
+2. Click the 🏰 button added by the extension, choose your player, then “Analyser”: the analysis takes a few seconds.
 3. Start the analysis: the best moves appear on the board. The suggested tile is drawn in its correct orientation, with the meeple in place.
 
 The **Probabilities** tab follows the calculations of chapters 1 to 3 of the book: what is left in the bag, tile families (road ends, straights, corner cities, true curves, city caps, bends) with the chance on the next draw and over your next draws, entropy in bits, and the holes on the board around your structures, including the merge with an opponent’s city. It follows the replay position shown on screen, forwards and backwards.
@@ -73,11 +73,11 @@ The interface is available in French and English: click the flag in the panel to
 ```
 
 - **The extension** reads the position on BGA: board, tile in hand, free squares, remaining tiles, scores and meeples.
-- **The Python engine** (`carcassonne_engine.py`) runs in the browser thanks to Pyodide 0.26.4. It generates the legal moves, then runs the MCTS: 1,000 simulations, the chosen time being only a limit (more simulations do not improve agreement with strong players). Moves are ranked by number of visits, and the price of a tied-up meeple is taken into account.
+- **The Python engine** (`carcassonne_engine.py`) runs in the browser thanks to Pyodide 0.26.4. It generates the legal moves, then runs the MCTS: always 1,000 simulations, whatever the speed of the computer (in the arena, 1,000 simulations beat 5,000 by +81 Elo; 300 do no better). Dead squares (a square that no remaining tile can fill, computed exactly from the bag) are taken into account: a condemned city or road loses its completion bonus and ties up its meeples. Moves are ranked by number of visits, and the price of a tied-up meeple is taken into account.
 - **The network** (`carcassonne_model.pt`, read without PyTorch by `torch_free.py`) provides:
   - a **policy**: a probability for each (square, rotation), which steers the exploration;
   - a **value**: the chance of winning, which judges positions in the search.
-- **The opponent’s reply** (`expectimax_rerank`, two-move Expectimax) exists in the engine but **is not used** by the extension: too slow for the analysis time, it examined one move or none, with no gain measured in the arena. It will be rebuilt and validated in the arena before being switched back on.
+- **The opponent’s reply** (`expectimax_rerank`, two-move Expectimax) exists in the engine but **is not used** by the extension: too slow, it examined one move or none, with no gain measured in the arena. It will be rebuilt and validated in the arena before being switched back on.
 
 ## Local server (optional)
 
@@ -231,6 +231,7 @@ carcassonne-coach/
 
 ## History and current state
 
+- **3.1.3**: dead squares (structures condemned because no remaining tile fits, computed exactly from the bag); analysis with a fixed 1,000 simulations, in a few seconds, no time selector; opponent’s reply switched off; engine bag fixed (corner city and two separate cities told apart, tile to be placed removed); 💾 button repaired (the page no longer navigates away).
 - **3.1.2**: “1st edition” tiles recognised, number of tiles left identical to BGA’s, error messages in French and English.
 - **3.1.1**: button and “📖 ch. N” badges pointing to the book, welcome page on installation, Probabilities tab on the left.
 - **3.1.0**: Probabilities tab (chapters 1 to 3 of the book: families, entropy, holes on the board), header synchronised with the replay.
@@ -245,7 +246,7 @@ Data: 401 human games replayed exactly, including games with 1st-edition tiles, 
 
 ## Known limitations
 
-- **Opening**: with many tiles left, reasonable moves are close and their order partly depends on the randomness of the simulations.
+- **Opening**: with many tiles left, reasonable moves are close and their order is fragile.
 - **Multi-move plans**: sharing, future junctions and blocks remain hard to see: the engine does not look at the opponent’s reply.
 - **Speed**: pure-Python engine, slower still in the browser; the local server is about twice as fast.
 - **Variants**: only the 2-player base game is supported.

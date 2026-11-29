@@ -8,8 +8,8 @@ Langue du projet : **français** (code commenté en français, messages et docs 
 
 ## Architecture
 
-- **Extension Firefox** (Manifest V3, identifiant `jgrisolia@free.fr`, version 3.1.2 signée
-  par Mozilla en mode non répertorié, mise à jour automatique via `updates.json`) :
+- **Extension Firefox** (Manifest V3, identifiant `jgrisolia@free.fr`, version 3.1.3 (3.1.2 signée
+  par Mozilla en mode non répertorié), mise à jour automatique via `updates.json`) :
   - `content-script.js` : lit la position sur BGA, panneau du coach (onglets Probabilités et
     Analyse), bouton DISCLAIMER.
   - `probabilites.js` : calculs de l'onglet Probabilités (chapitres 1 à 3 du livre).
@@ -33,8 +33,9 @@ Langue du projet : **français** (code commenté en français, messages et docs 
   **désactivé** dans l'extension et le serveur (`REPLY_SEARCH = False`) : trop lent (5 à 9 s
   par coup examiné), sans gain mesuré en arène ; à reconstruire avant de le réactiver.
   Avec la tête value, le MCTS garde la valeur de chaque coup déjà évalué (aucun hasard :
-  mêmes visites, plus rapide). L'extension demande **1000 simulations** (`ANALYSIS_SIMS`) ;
-  le temps choisi n'est qu'une limite : au-delà, l'accord avec les joueurs forts baisse. Sac au format de l'extension (`remainingTiles`) :
+  mêmes visites, plus rapide). L'extension fait **1000 simulations** (`ANALYSIS_SIMS`, plus de
+  sélecteur de temps ; 60 s = simple limite de sécurité) : 1000 bat 5000 de +81 Elo [+34 ; +132],
+  300 contre 1000 : -24 Elo [-73 ; +23] (arène, 200 parties chacune). Sac au format de l'extension (`remainingTiles`) :
   clés de `bag_key` (bords + ★ ; « CFFC|sep » = deux villes séparées, ≠ ville d'angle), sans
   la tuile à jouer, comme `replay_bga.py`. Validé : rejoue à l'identique les parties BGA.
 - **Réseau** `neural_evaluator.py` (PyTorch) : encodeur 24 canaux, tête policy (case ×
@@ -74,7 +75,11 @@ python tests/test_positions.py                     # batterie positions_tests/ +
 python extraire_position.py partie.json 54 positions_tests/x.json --attendus 7,1,3   # nouvelle position (sans pseudo)
 ```
 
-## État actuel (3.1.2)
+## État actuel (3.1.3, pas encore signée)
+
+- 3.1.3 : cases mortes (`condemn_value`, poids 0,5), sac du moteur corrigé (CFFC, tuile à jouer
+  retirée), 1000 simulations fixes sans sélecteur de temps, réponse de l'adversaire coupée,
+  bouton 💾 corrigé (`telechargement.js`), batterie `positions_tests/`.
 
 - Reconnaissance des tuiles (3.1.2) : `tuiles.js`. Plateau lu par l'id `tile_N` (indépendant du
   graphisme) ; tuile en main lue par la position de l'image, planche 2e édition (`BG_POS_TO_ID`)

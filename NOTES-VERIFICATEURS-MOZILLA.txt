@@ -23,8 +23,35 @@ NumPy; it contains no executable code. Source code: https://github.com/jadiema/c
 
 How to test: create a free Board Game Arena account, open the replay of any finished
 Carcassonne game (game page > "Replay"), click the 🏰 button at the bottom right,
-then "Analyser". Recommended moves are highlighted on the board after 15 seconds.
+then "Analyser". Recommended moves are highlighted on the board after a few seconds.
 During a game in progress, analysis is intentionally blocked.
+
+
+Version 3.1.3 - Save button fixed, faster analysis, engine improvements
+
+No new permission, no new host, no remote code, no data collection.
+- New file telechargement.js (plain, unminified JavaScript, loaded as a content script
+  between tuiles.js and content-script.js): the 💾 button that saves the finished game as a
+  JSON file. Before, the download link was inserted into the Board Game Arena page and
+  clicked; BGA's own page router intercepted the click and navigated to a non-existent page.
+  The link is now created but never inserted into the page (a detached <a download> with a
+  blob: URL of the JSON text), so the page never navigates. In a replay shown in an inner
+  frame (/tablereplay), the file is passed through the background script
+  (runtime.sendMessage, then tabs.sendMessage to frame 0 of the same tab) to the content
+  script of the top frame, which downloads it. If that fails, the JSON is copied to the
+  clipboard during the user's click (navigator.clipboard.writeText, no clipboardWrite
+  permission) and the panel says so. The automatic export at the end of a game never
+  touches the clipboard. The save is refused unless the game is marked as finished.
+- The analysis now always runs a fixed number of simulations (1,000): the "analysis time"
+  selector is removed.
+- Engine (Python, run by Pyodide in the Web Worker): dead squares are taken into account,
+  the bag sent to the engine distinguishes two tile types with the same edges, and the
+  "opponent's reply" step is switched off.
+- The access rule of 3.0.4 is unchanged (finished games and replays only).
+
+How to test: open the replay of a finished Carcassonne game, click the 🏰 button, then the
+💾 button: a JSON file is downloaded and the page address does not change. "Analyser"
+shows the recommended moves after a few seconds.
 
 
 Version 3.1.2 - Tile recognition (1st edition artwork), bag count, translated errors

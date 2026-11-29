@@ -53,14 +53,11 @@
       engineFirst: "Première analyse : quelques secondes de chargement du moteur.",
       engineDown: "Moteur : indisponible — rechargez la page",
       engineDownMsg: "Moteur indisponible. Rechargez la page (F5), puis relancez l’analyse.",
-      timeLabel: "Temps d’analyse :",
-      seconds: "{n} secondes",
-      minute: "1 minute",
-      minutes: "{n} minutes",
+      quickNote: "⚡ Analyse en quelques secondes : {n} simulations, toujours le même nombre.",
       analyze: "🔍 Analyser",
       connecting: "⏳ Connexion…",
-      analyzing: "⏳ Analyse… ({s} s)",
-      simulating: "⏳ Simulation en cours… ({s} s)",
+      analyzing: "⏳ Analyse…",
+      simulating: "⏳ Analyse en cours…",
       rerun: "🔄 Relancer",
       error: "Erreur : {m}",
       tileHiddenSel: "La tuile de <strong>{name}</strong> est cachée de ce point de vue du replay. " +
@@ -192,14 +189,11 @@
       engineFirst: "First analysis: a few seconds to load the engine.",
       engineDown: "Engine: unavailable — reload the page",
       engineDownMsg: "Engine unavailable. Reload the page (F5), then run the analysis again.",
-      timeLabel: "Analysis time:",
-      seconds: "{n} seconds",
-      minute: "1 minute",
-      minutes: "{n} minutes",
+      quickNote: "⚡ Analysis in a few seconds: {n} simulations, always the same number.",
       analyze: "🔍 Analyse",
       connecting: "⏳ Connecting…",
-      analyzing: "⏳ Analysing… ({s} s)",
-      simulating: "⏳ Simulating… ({s} s)",
+      analyzing: "⏳ Analysing…",
+      simulating: "⏳ Analysis in progress…",
       rerun: "🔄 Run again",
       error: "Error: {m}",
       tileHiddenSel: "<strong>{name}</strong>’s tile is hidden from this point of view of the replay. " +
@@ -428,7 +422,14 @@
   // Les tuiles posées en sont exclues, ainsi que la tuile à jouer (handId), déjà
   // tirée : même sac que replay_bga.py. La prochaine tuile de l'adversaire y reste :
   // elle peut encore remplir une case (cases mortes, calcul exact).
-  const ANALYSIS_SIMS = 1000;     // simulations MCTS par analyse (voir requestAnalysis)
+  // Analyse en un nombre FIXE de simulations : avec la tête value, simuler davantage
+  // fait moins bien jouer (arène, 200 parties : 1000 simulations battent 5000 de
+  // +81 Elo [+34 ; +132] ; 300 contre 1000 : -24 Elo [-73 ; +23], pas d'écart démontré)
+  // et éloigne des coups des joueurs forts (validation : top 1 18,7 % à 1000, 14,3 % à
+  // 10 000). Le résultat ne dépend plus de la vitesse du PC.
+  // ANALYSIS_MAX_SEC n'est qu'une limite de sécurité pour un ordinateur très lent.
+  const ANALYSIS_SIMS = 1000;
+  const ANALYSIS_MAX_SEC = 60;
 
   function engineBag(st, handId) {
     const used = new Set((st.board || []).map(t => t.bgId));
@@ -1489,34 +1490,10 @@
       }
     });
 
-    // Sélecteur de temps
+    // Analyse en un nombre fixe de simulations (ANALYSIS_SIMS) : plus de sélecteur de temps
     const timeRow = document.createElement("div");
-    timeRow.style.cssText = "display:flex;align-items:center;gap:8px;margin:12px 0 8px;";
-    timeRow.innerHTML = `<span style="font-size:13px;color:#a6adc8">${t("timeLabel")}</span>`;
-
-    const timeSelect = document.createElement("select");
-    timeSelect.style.cssText = `
-      background: #313244; color: #cdd6f4; border: 1px solid #45475a;
-      border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer;
-      outline: none;
-    `;
-    [
-      { value: "5", label: t("seconds", { n: 5 }) },
-      { value: "10", label: t("seconds", { n: 10 }) },
-      { value: "15", label: t("seconds", { n: 15 }) },
-      { value: "30", label: t("seconds", { n: 30 }) },
-      { value: "60", label: t("minute") },
-      { value: "120", label: t("minutes", { n: 2 }) },
-      { value: "300", label: t("minutes", { n: 5 }) },
-      { value: "600", label: t("minutes", { n: 10 }) },
-    ].forEach(opt => {
-      const o = document.createElement("option");
-      o.value = opt.value;
-      o.textContent = opt.label;
-      if (opt.value === "15") o.selected = true;
-      timeSelect.append(o);
-    });
-    timeRow.append(timeSelect);
+    timeRow.style.cssText = "margin:12px 0 8px;font-size:12px;color:#a6adc8;";
+    timeRow.textContent = t("quickNote", { n: ANALYSIS_SIMS });
 
     // Zone de résultats
     const resultsDiv = document.createElement("div");
@@ -1573,7 +1550,7 @@
         return;
       }
 
-      const timeSec = Number(timeSelect.value);
+      const timeSec = ANALYSIS_MAX_SEC;
       const playerIdx = Number(playerSelect.value);
       const selectedPlayer = freshState.players[playerIdx];
 
@@ -1639,18 +1616,15 @@
         </div>`;
       }
 
-      analyzeBtn.textContent = t("analyzing", { s: timeSec });
+      analyzeBtn.textContent = t("analyzing");
 
       // Vider immédiatement et afficher le chargement
       const warnings = turnWarning + tileInfo + earlyWarning;
       resultsDiv.innerHTML = warnings + `<div style="font-size:12px;color:#a6adc8;text-align:center;padding:16px">
-        ${t("simulating", { s: timeSec })}
+        ${t("simulating")}
       </div>`;
 
       try {
-        // 1000 simulations (le temps choisi n'est plus qu'une limite) : avec la tête
-        // value, plus de simulations n'améliore pas l'accord avec les joueurs forts
-        // (top 1 : 18,7 % à 1000, 14,3 % à 10 000 ; 491 positions de validation).
         const result = await requestAnalysis(freshState, ANALYSIS_SIMS, timeSec, playerIdx);
         console.log("🏰 Coach: résultats reçus —", result.stats.simulations, "sim en", result.stats.elapsed + "s");
         resultsDiv.innerHTML = warnings;

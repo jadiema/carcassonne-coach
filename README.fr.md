@@ -50,7 +50,7 @@ C’est tout : rien d’autre à installer. L’extension est signée par Mozill
 ## Utilisation sur Board Game Arena
 
 1. Ouvrir une partie terminée ou un replay de Carcassonne sur BGA.
-2. Cliquer sur le bouton 🏰 ajouté par l’extension, choisir son joueur et le temps d’analyse.
+2. Cliquer sur le bouton 🏰 ajouté par l’extension, choisir son joueur, puis « Analyser » : l’analyse prend quelques secondes.
 3. Lancer l’analyse : les meilleurs coups apparaissent sur le plateau. La tuile conseillée est dessinée dans sa bonne orientation, avec le meeple à sa place.
 
 L’onglet **Probabilités** reprend les calculs des chapitres 1 à 3 du livre : état du sac, familles de tuiles (arrêts de route, lignes, villes en coin, vrais virages, capuchons, courbes) avec la chance au prochain tirage et sur vos prochains tirages, entropie en bits, et trous du plateau autour de vos structures, y compris la fusion avec une ville adverse. Il suit la position affichée du replay, en avant comme en arrière.
@@ -73,11 +73,11 @@ L’interface existe en français et en anglais : cliquer sur le drapeau du pann
 ```
 
 - **L’extension** lit la position sur BGA : plateau, tuile en main, cases libres, tuiles restantes, scores et meeples.
-- **Le moteur Python** (`carcassonne_engine.py`) tourne dans le navigateur grâce à Pyodide 0.26.4. Il génère les coups légaux, puis lance le MCTS : 1000 simulations, le temps choisi n’étant qu’une limite (davantage de simulations n’améliore pas l’accord avec les joueurs forts). Les coups sont classés par nombre de visites, et le prix d’un meeple immobilisé est pris en compte.
+- **Le moteur Python** (`carcassonne_engine.py`) tourne dans le navigateur grâce à Pyodide 0.26.4. Il génère les coups légaux, puis lance le MCTS : toujours 1000 simulations, quelle que soit la vitesse de l’ordinateur (en arène, 1000 simulations battent 5000 de +81 Elo ; 300 ne font pas mieux). Les cases mortes (une case qu’aucune tuile restante ne peut remplir, calcul exact sur le sac) sont prises en compte : une ville ou une route condamnée perd son bonus de fermeture et bloque ses meeples. Les coups sont classés par nombre de visites, et le prix d’un meeple immobilisé est pris en compte.
 - **Le réseau** (`carcassonne_model.pt`, lu sans PyTorch par `torch_free.py`) fournit :
   - une **politique** : une probabilité pour chaque (case, rotation), qui oriente l’exploration ;
   - une **valeur** : la chance de victoire, qui juge les positions dans la recherche.
-- **La réponse de l’adversaire** (`expectimax_rerank`, Expectimax sur deux coups) existe dans le moteur mais **n’est pas utilisée** par l’extension : trop lente pour le temps d’analyse, elle n’examinait qu’un coup, voire aucun, sans gain mesuré en arène. Elle sera reconstruite et validée en arène avant d’être réactivée.
+- **La réponse de l’adversaire** (`expectimax_rerank`, Expectimax sur deux coups) existe dans le moteur mais **n’est pas utilisée** par l’extension : trop lente, elle n’examinait qu’un coup, voire aucun, sans gain mesuré en arène. Elle sera reconstruite et validée en arène avant d’être réactivée.
 
 ## Serveur local (facultatif)
 
@@ -231,6 +231,7 @@ carcassonne-coach/
 
 ## Historique et état actuel
 
+- **3.1.3** : cases mortes (structures condamnées faute de tuile restante, calcul exact sur le sac) ; analyse en 1000 simulations fixes, en quelques secondes, sans sélecteur de temps ; réponse de l’adversaire désactivée ; sac du moteur corrigé (ville d’angle et deux villes séparées distinguées, tuile à jouer retirée) ; bouton 💾 réparé (la page ne navigue plus).
 - **3.1.2** : tuiles « 1re édition » reconnues, nombre de tuiles restantes identique à celui de BGA, messages d’erreur en français et en anglais.
 - **3.1.1** : bouton et pastilles « 📖 ch. N » vers le livre, page de bienvenue à l’installation, onglet Probabilités à gauche.
 - **3.1.0** : onglet Probabilités (chapitres 1 à 3 du livre : familles, entropie, trous du plateau), en-tête synchronisé avec le replay.
@@ -245,7 +246,7 @@ Données : 401 parties humaines rejouées à l’identique, dont des parties en 
 
 ## Limites connues
 
-- **Début de partie** : avec beaucoup de tuiles restantes, les coups raisonnables sont proches et leur ordre tient en partie au hasard des simulations.
+- **Début de partie** : avec beaucoup de tuiles restantes, les coups raisonnables sont proches et leur ordre est fragile.
 - **Plans à plusieurs coups** : partages, jonctions futures et blocages restent difficiles à voir : le moteur ne regarde pas la réponse de l’adversaire.
 - **Vitesse** : moteur en Python pur, plus lent encore dans le navigateur ; le serveur local va environ deux fois plus vite.
 - **Variantes** : seul le jeu de base à 2 joueurs est pris en charge.
