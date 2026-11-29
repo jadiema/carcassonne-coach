@@ -8,8 +8,8 @@ Langue du projet : **français** (code commenté en français, messages et docs 
 
 ## Architecture
 
-- **Extension Firefox** (Manifest V3, identifiant `jgrisolia@free.fr`, version 3.1.3 (3.1.2 signée
-  par Mozilla en mode non répertorié), mise à jour automatique via `updates.json`) :
+- **Extension Firefox** (Manifest V3, identifiant `jgrisolia@free.fr`, version 3.1.3, signée
+  par Mozilla en mode non répertorié et publiée), mise à jour automatique via `updates.json`) :
   - `content-script.js` : lit la position sur BGA, panneau du coach (onglets Probabilités et
     Analyse), bouton DISCLAIMER.
   - `probabilites.js` : calculs de l'onglet Probabilités (chapitres 1 à 3 du livre).
@@ -75,11 +75,13 @@ python tests/test_positions.py                     # batterie positions_tests/ +
 python extraire_position.py partie.json 54 positions_tests/x.json --attendus 7,1,3   # nouvelle position (sans pseudo)
 ```
 
-## État actuel (3.1.3, pas encore signée)
+## État actuel (3.1.3, signée et publiée)
 
 - 3.1.3 : cases mortes (`condemn_value`, poids 0,5), sac du moteur corrigé (CFFC, tuile à jouer
   retirée), 1000 simulations fixes sans sélecteur de temps, réponse de l'adversaire coupée,
   bouton 💾 corrigé (`telechargement.js`), batterie `positions_tests/`.
+  Signée par Mozilla, release GitHub v3.1.3 (seule release ; v3.1.2 supprimée), `updates.json`
+  pointe sur v3.1.3 (sha256 `39b92465…b8e8` du fichier signé).
 
 - Reconnaissance des tuiles (3.1.2) : `tuiles.js`. Plateau lu par l'id `tile_N` (indépendant du
   graphisme) ; tuile en main lue par la position de l'image, planche 2e édition (`BG_POS_TO_ID`)
