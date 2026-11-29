@@ -1,0 +1,744 @@
+{
+  "players": [
+    {
+      "name": "Jaune",
+      "color": "Jaune",
+      "score": 36,
+      "meeplesUsed": 6,
+      "meeplesAvailable": 1
+    },
+    {
+      "name": "Rouge",
+      "color": "Rouge",
+      "score": 37,
+      "meeplesUsed": 6,
+      "meeplesAvailable": 1
+    }
+  ],
+  "board": [
+    {
+      "edges": "CRFR",
+      "edgesOriginal": "CRFR",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 0,
+        "y": 0
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FRFR",
+      "edgesOriginal": "RFRF",
+      "rotation": 1,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 1,
+        "y": 0
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RFFR",
+      "edgesOriginal": "FFRR",
+      "rotation": 1,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 1,
+        "y": -1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FFCF",
+      "edgesOriginal": "CFFF",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 0,
+        "y": 1
+      },
+      "meeple": {
+        "color": "Rouge",
+        "spot": 1
+      }
+    },
+    {
+      "edges": "CFCC",
+      "edgesOriginal": "CCFC",
+      "rotation": 3,
+      "shield": false,
+      "desc": "Ville",
+      "location": {
+        "x": -1,
+        "y": 1
+      },
+      "meeple": {
+        "color": "Jaune",
+        "spot": 1
+      }
+    },
+    {
+      "edges": "FFRR",
+      "edgesOriginal": "FFRR",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 2,
+        "y": 0
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RFRF",
+      "edgesOriginal": "RFRF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 3,
+        "y": 0
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FFFF",
+      "edgesOriginal": "FFFF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "Monastère",
+      "location": {
+        "x": 2,
+        "y": -1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RRFF",
+      "edgesOriginal": "FFRR",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 3,
+        "y": 1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CCCC",
+      "edgesOriginal": "CCCC",
+      "rotation": 0,
+      "shield": true,
+      "desc": "Ville",
+      "location": {
+        "x": 0,
+        "y": 2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RRCR",
+      "edgesOriginal": "CRRR",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 0,
+        "y": -1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RRCR",
+      "edgesOriginal": "CRRR",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": -1,
+        "y": -1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RFRF",
+      "edgesOriginal": "RFRF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 1,
+        "y": -2
+      },
+      "meeple": {
+        "color": "Jaune",
+        "spot": 4
+      }
+    },
+    {
+      "edges": "RFRF",
+      "edgesOriginal": "RFRF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 2,
+        "y": 1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RFRF",
+      "edgesOriginal": "RFRF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 1,
+        "y": -3
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RFRR",
+      "edgesOriginal": "FRRR",
+      "rotation": 1,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 2,
+        "y": 2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RCCR",
+      "edgesOriginal": "CRRC",
+      "rotation": 2,
+      "shield": false,
+      "desc": "Ville angle",
+      "location": {
+        "x": -2,
+        "y": 1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FCRR",
+      "edgesOriginal": "CRRF",
+      "rotation": 1,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": -2,
+        "y": 0
+      },
+      "meeple": {
+        "color": "Rouge",
+        "spot": 2
+      }
+    },
+    {
+      "edges": "RCRF",
+      "edgesOriginal": "CRFR",
+      "rotation": 1,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 1,
+        "y": -4
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RFRF",
+      "edgesOriginal": "RFRF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 3,
+        "y": -1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FFFC",
+      "edgesOriginal": "CFFF",
+      "rotation": 3,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 2,
+        "y": -4
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FFRR",
+      "edgesOriginal": "FFRR",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 0,
+        "y": -2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CFCF",
+      "edgesOriginal": "CFCF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "Ville 2 côtés adjacents séparés",
+      "location": {
+        "x": 3,
+        "y": -4
+      },
+      "meeple": {
+        "color": "Jaune",
+        "spot": 3
+      }
+    },
+    {
+      "edges": "CRCC",
+      "edgesOriginal": "CCRC",
+      "rotation": 3,
+      "shield": true,
+      "desc": "Ville",
+      "location": {
+        "x": -1,
+        "y": 0
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RCCR",
+      "edgesOriginal": "CRRC",
+      "rotation": 2,
+      "shield": true,
+      "desc": "Ville angle",
+      "location": {
+        "x": 3,
+        "y": -5
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CRCC",
+      "edgesOriginal": "CCRC",
+      "rotation": 3,
+      "shield": true,
+      "desc": "Ville",
+      "location": {
+        "x": 1,
+        "y": 2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RRCC",
+      "edgesOriginal": "CRRC",
+      "rotation": 3,
+      "shield": false,
+      "desc": "Ville angle",
+      "location": {
+        "x": 2,
+        "y": 3
+      },
+      "meeple": {
+        "color": "Jaune",
+        "spot": 2
+      }
+    },
+    {
+      "edges": "FRFF",
+      "edgesOriginal": "FFRF",
+      "rotation": 3,
+      "shield": false,
+      "desc": "Monastère",
+      "location": {
+        "x": 2,
+        "y": -2
+      },
+      "meeple": {
+        "color": "Rouge",
+        "spot": 1
+      }
+    },
+    {
+      "edges": "CFFC",
+      "edgesOriginal": "CFFC",
+      "rotation": 0,
+      "shield": false,
+      "desc": "Ville 2 côtés adjacents séparés",
+      "location": {
+        "x": 4,
+        "y": -5
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FFRR",
+      "edgesOriginal": "FFRR",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 3,
+        "y": -2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CCCR",
+      "edgesOriginal": "CCRC",
+      "rotation": 1,
+      "shield": false,
+      "desc": "Ville",
+      "location": {
+        "x": 1,
+        "y": 3
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RCRR",
+      "edgesOriginal": "CRRR",
+      "rotation": 1,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 4,
+        "y": 1
+      },
+      "meeple": {
+        "color": "Rouge",
+        "spot": 4
+      }
+    },
+    {
+      "edges": "CFCF",
+      "edgesOriginal": "FCFC",
+      "rotation": 1,
+      "shield": true,
+      "desc": "Ville angle",
+      "location": {
+        "x": 4,
+        "y": -6
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FCFC",
+      "edgesOriginal": "FCFC",
+      "rotation": 0,
+      "shield": true,
+      "desc": "Ville angle",
+      "location": {
+        "x": 5,
+        "y": 1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CFCC",
+      "edgesOriginal": "CCFC",
+      "rotation": 3,
+      "shield": true,
+      "desc": "Ville",
+      "location": {
+        "x": 6,
+        "y": 1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RRFR",
+      "edgesOriginal": "FRRR",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 3,
+        "y": 3
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FFRF",
+      "edgesOriginal": "FFRF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "Monastère",
+      "location": {
+        "x": 1,
+        "y": -5
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FRRR",
+      "edgesOriginal": "FRRR",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": -1,
+        "y": -2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FFFF",
+      "edgesOriginal": "FFFF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "Monastère",
+      "location": {
+        "x": 2,
+        "y": -3
+      },
+      "meeple": {
+        "color": "Jaune",
+        "spot": 1
+      }
+    },
+    {
+      "edges": "CFCF",
+      "edgesOriginal": "CFCF",
+      "rotation": 0,
+      "shield": false,
+      "desc": "Ville 2 côtés adjacents séparés",
+      "location": {
+        "x": 6,
+        "y": 0
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FCCF",
+      "edgesOriginal": "CFFC",
+      "rotation": 2,
+      "shield": true,
+      "desc": "Ville angle",
+      "location": {
+        "x": 5,
+        "y": 2
+      },
+      "meeple": {
+        "color": "Jaune",
+        "spot": 1
+      }
+    },
+    {
+      "edges": "FRRC",
+      "edgesOriginal": "CFRR",
+      "rotation": 3,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 3,
+        "y": 4
+      },
+      "meeple": {
+        "color": "Rouge",
+        "spot": 2
+      }
+    },
+    {
+      "edges": "CCFC",
+      "edgesOriginal": "CCFC",
+      "rotation": 0,
+      "shield": false,
+      "desc": "Ville",
+      "location": {
+        "x": 1,
+        "y": 4
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FRCR",
+      "edgesOriginal": "CRFR",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 6,
+        "y": -1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RFCR",
+      "edgesOriginal": "CRRF",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 4,
+        "y": -7
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RCFR",
+      "edgesOriginal": "CFRR",
+      "rotation": 1,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 7,
+        "y": -1
+      },
+      "meeple": {
+        "color": "Rouge",
+        "spot": 2
+      }
+    },
+    {
+      "edges": "CFRR",
+      "edgesOriginal": "CFRR",
+      "rotation": 0,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 0,
+        "y": -5
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CCFF",
+      "edgesOriginal": "CFFC",
+      "rotation": 1,
+      "shield": false,
+      "desc": "Ville angle",
+      "location": {
+        "x": -1,
+        "y": 2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RRFR",
+      "edgesOriginal": "FRRR",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": -2,
+        "y": -2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "RRCC",
+      "edgesOriginal": "CRRC",
+      "rotation": 3,
+      "shield": true,
+      "desc": "Ville angle",
+      "location": {
+        "x": 8,
+        "y": -1
+      },
+      "meeple": null
+    },
+    {
+      "edges": "FRCR",
+      "edgesOriginal": "CRFR",
+      "rotation": 2,
+      "shield": false,
+      "desc": "",
+      "location": {
+        "x": 0,
+        "y": -6
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CRRC",
+      "edgesOriginal": "CRRC",
+      "rotation": 0,
+      "shield": false,
+      "desc": "Ville angle",
+      "location": {
+        "x": 0,
+        "y": 3
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CFCC",
+      "edgesOriginal": "CCFC",
+      "rotation": 3,
+      "shield": false,
+      "desc": "Ville",
+      "location": {
+        "x": 6,
+        "y": 2
+      },
+      "meeple": null
+    },
+    {
+      "edges": "CFCF",
+      "edgesOriginal": "FCFC",
+      "rotation": 1,
+      "shield": false,
+      "desc": "Ville angle",
+      "location": {
+        "x": 8,
+        "y": 0
+      },
+      "meeple": null
+    }
+  ],
+  "remainingCount": 17,
+  "currentTile": {
+    "edges": "FFRR",
+    "shield": false,
+    "desc": ""
+  },
+  "remainingTiles": {
+    "CFCF": 1,
+    "CFFC": 2,
+    "CFFC|sep": 1,
+    "CFFC★": 1,
+    "CFFF": 3,
+    "CRRF": 1,
+    "FFFF": 2,
+    "FFRR": 3,
+    "RFRF": 2,
+    "RRRR": 1
+  },
+  "activePlayer": {
+    "name": "Jaune",
+    "color": "Jaune"
+  },
+  "test": {
+    "joueur": 0,
+    "tuile": 54,
+    "attendus": [
+      [
+        7,
+        1,
+        3
+      ]
+    ],
+    "interdits": [],
+    "coup_joue": [
+      7,
+      1,
+      3
+    ],
+    "commentaire": "Jaune pose la courbe en (7,1) : la case (8,1) devient impossible à remplir avec le sac (plus de tuile avec ville en haut et route à gauche), la ville rouge (3 tuiles, 1 blason) ne fermera jamais. Retour d'un joueur fort, vérifié sur le replay."
+  }
+}

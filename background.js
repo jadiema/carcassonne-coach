@@ -82,6 +82,24 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  // Bouton 💾 dans un cadre intérieur (replay /tablereplay) : le téléchargement est
+  // fait par le content script de la page principale du même onglet (cadre 0), où
+  // Firefox ne le bloque pas. Même contrôle que l'analyse : partie terminée prouvée.
+  if (message.type === "save-json") {
+    let state = null;
+    try { state = JSON.parse(message.json); } catch {}
+    if (!sender.tab || typeof message.filename !== "string" || !isMarkedFinished(state)) {
+      sendResponse({ ok: false, error: NOT_FINISHED, code: "not_finished" });
+      return;
+    }
+    browser.tabs.sendMessage(sender.tab.id,
+                             { type: "download-json", json: message.json, filename: message.filename },
+                             { frameId: 0 })
+      .then(r => sendResponse(r || { ok: false, error: "?" }))
+      .catch(err => sendResponse({ ok: false, error: err.message }));
+    return true;
+  }
+
   if (message.type === "open-folder") {
     fetch(SERVER_URL + "/open-folder", { method: "POST", signal: AbortSignal.timeout(5000) })
       .then(r => r.json())

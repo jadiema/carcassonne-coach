@@ -877,13 +877,14 @@ class GameState:
                                 meeple_player, meeple_spot)
             gs.board[(loc["x"], loc["y"])] = placed
 
-        # Construire la pioche à partir des tuiles restantes
+        # Construire la pioche à partir des tuiles restantes (clés : bag_key)
         gs.draw_pile = []
         remaining = data.get("remainingTiles", {})
         for key, count in remaining.items():
             shield = "★" in key
-            edges = key.replace("★", "")
-            tt = _find_tile_type(edges, shield)
+            separated = key.endswith(SEPARATED_SUFFIX)
+            edges = key.replace("★", "").replace(SEPARATED_SUFFIX, "")
+            tt = _find_tile_type(edges, shield, "séparés" if separated else "angle")
             if tt:
                 for _ in range(count):
                     gs.draw_pile.append(tt)
@@ -913,6 +914,21 @@ class GameState:
                 gs.valid_positions = set((p["x"], p["y"]) for p in free_places)
 
         return gs
+
+
+# Clé d'une tuile dans « remainingTiles » (sac au format de l'extension) : bords
+# (+ « ★ » pour le blason). Deux villes séparées sur deux côtés adjacents (tuile I) ont
+# les mêmes bords que la ville d'angle (tuile N) : leur clé porte en plus « |sep ».
+# Une ancienne clé sans suffixe désigne la ville d'angle.
+SEPARATED_SUFFIX = "|sep"
+
+
+def bag_key(tt: TileType) -> str:
+    key = tt.edges + ("★" if tt.shield else "")
+    if len(tt.connected_city) > 1 and all(len(g) == 1 for g in tt.connected_city) and any(
+            o.edges == tt.edges and o.shield == tt.shield and o is not tt for o in TILE_TYPES):
+        key += SEPARATED_SUFFIX
+    return key
 
 
 def _find_tile_type(edges: str, shield: bool = False, desc: str = "") -> Optional[TileType]:
@@ -1103,6 +1119,10 @@ def _city_close_prob(state, city_tiles, horizon: int = 12):
                 if state.can_place(t, cx, cy, rot):
                     fit += n
                     break
+        if fit == 0:
+            # v3.1.3 : décompte exact, aucune tuile restante ne va dans cette case :
+            # la ville ne fermera jamais (pas de plancher à 2 % dans ce cas)
+            return 0.0
         p_miss = (1 - fit / total) ** draws
         prob *= (1 - p_miss)
     return max(0.02, prob)
@@ -1170,6 +1190,139 @@ def _merge_bonus(state, horizon: int = 12):
                         gained = sum(c[3] for c in cities if c[2][pl] == 0)
                         bonus[pl] += 2 * gained * p_link
     return bonus
+
+
+# ------------------------------------------------------------------ cases mortes
+# v3.1.3 : une case libre qu'AUCUNE tuile restante ne peut remplir (calcul exact sur
+# le sac) condamne pour toujours les villes et les routes qui la bordent : une ville
+# ne rapportera que 1 point par tuile et par blason au lieu de 2, ne comptera pas
+# pour les prés, et ses meeples ne reviendront jamais. Le réseau ne voit pas le sac
+# (aucun canal ne le décrit) : on ajoute donc cette valeur, exacte, à chaque coup.
+# CONDEMN_WEIGHT = 0 désactive la règle (comparaisons dans arena.py). 0,5 : meilleur
+# accord avec les joueurs forts sur les 15 parties de validation (1 condamnait trop
+# souvent) ; à confirmer sur des parties nouvelles.
+CONDEMN_WEIGHT = float(os.environ.get("CARCASSONNE_CONDEMN", "0.5"))
+CONDEMN_SCALE = 0.08          # même échelle que _evaluate_position : 0,08 par point
+CONDEMN_MEEPLE = 1.0          # part des meeples bloqués dans la valeur (1 = prix du meeple, ch. 8)
+
+
+def _cell_fillers(state, cx, cy, pile) -> int:
+    """Nombre de tuiles du sac qui peuvent légalement aller dans la case (0 = morte)."""
+    return sum(n for t, n in pile if any(state.can_place(t, cx, cy, r) for r in range(4)))
+
+
+def _p_fill(fit: int, total: int, horizon: int = 12) -> float:
+    """Chance qu'une tuile compatible soit tirée dans les prochains tirages (cf. _city_close_prob)."""
+    if total <= 0 or fit <= 0:
+        return 0.0
+    return 1 - (1 - fit / total) ** min(horizon, total)
+
+
+def condemn_value(state: GameState, tile_type: TileType, x: int, y: int, rot: int,
+                  player: int, detail: list = None) -> float:
+    """Valeur, en points pour `player`, des structures occupées que le coup (x, y, rot)
+    condamne en créant une case morte : positive si elles sont à l'adversaire, négative
+    si elles sont à lui. 0 si le coup ne crée aucune case morte (cas presque général).
+    Seules les 4 cases voisines de (x, y) peuvent changer : le calcul est local.
+    `detail` (liste) reçoit la description des structures condamnées."""
+    pile = _fit_counts(state)
+    total = sum(n for _, n in pile)
+    if total == 0:
+        return 0.0
+    board = state.board
+    cells = [(x + DX[d], y + DY[d]) for d in range(4) if (x + DX[d], y + DY[d]) not in board]
+    if not cells:
+        return 0.0
+    # case nouvelle = sans autre voisine que (x, y) : elle n'existait pas avant le coup
+    new = {c for c in cells if not any((c[0] + DX[d], c[1] + DY[d]) in board for d in range(4))}
+    before = {c: _cell_fillers(state, c[0], c[1], pile) for c in cells if c not in new}
+    board[(x, y)] = PlacedTile(tile_type, x, y, rot)
+    try:
+        after = {c: _cell_fillers(state, c[0], c[1], pile) for c in cells}
+        dead = {c for c in cells if after[c] == 0 and (c in new or before[c] > 0)}
+        if not dead:
+            return 0.0
+        del board[(x, y)]
+        p_here = _p_fill(_cell_fillers(state, x, y, pile), total)  # la case qu'on remplit
+        board[(x, y)] = PlacedTile(tile_type, x, y, rot)
+        tiles_left = len(state.draw_pile)
+        value, seen = 0.0, set()
+        for c in dead:
+            for d in range(4):
+                nb = board.get((c[0] + DX[d], c[1] + DY[d]))
+                if nb is None:
+                    continue
+                side = OPPOSITE[d]
+                e = nb.edges[side]
+                if e not in "CR":
+                    continue
+                kind = "city" if e == "C" else "road"
+                r = state._trace_structure(nb.x, nb.y, side, kind)
+                key = (kind, r["sides"])
+                if key in seen or not r["meeples"]:
+                    continue
+                seen.add(key)
+                # autres ouvertures de la structure (inchangées par le coup)
+                opens = {(tx + DX[s], ty + DY[s]) for (tx, ty, s) in r["sides"]
+                         if board[(tx, ty)].edges[s] == e and (tx + DX[s], ty + DY[s]) not in board}
+                others = opens - dead
+                fills = [_cell_fillers(state, o[0], o[1], pile) for o in others]
+                if any(f == 0 for f in fills):
+                    continue                     # déjà condamnée avant ce coup
+                # chance qu'elle se serait fermée sans ce coup
+                p = 1.0
+                for f in fills:
+                    p *= _p_fill(f, total)
+                # case morte : avant le coup, c'était elle (ou la case (x, y), si elle
+                # est nouvelle) qu'il fallait remplir
+                p *= _p_fill(before[c], total) if c in before else p_here
+                if p <= 0:
+                    continue
+                top = max(r["meeples"].values())
+                owners = [q for q, m in r["meeples"].items() if m == top]
+                loss = defaultdict(float)
+                if kind == "city":
+                    bonus = len(r["tiles"]) + r["shields"]      # 2 → 1 point par tuile/blason
+                    for q in owners:
+                        loss[q] += p * bonus
+                    # prés : 3 points par ville fermée pour les majoritaires du pré
+                    fields_seen = set()
+                    for (fx, fy), ft in board.items():
+                        if ft.meeple_player is None or not (ft.meeple_spot or "").startswith("field"):
+                            continue
+                        seg = _farmer_segment(ft)
+                        if seg is None or (fx, fy, min(seg)) in fields_seen:
+                            continue
+                        fr = state._trace_field(fx, fy, min(seg))
+                        fields_seen |= fr["visited"]          # un pré compté une seule fois
+                        if not fr["meeples"] or not any(sd in r["sides"] for sd in fr["tiles_and_sides"]):
+                            continue
+                        ftop = max(fr["meeples"].values())
+                        for q, m in fr["meeples"].items():
+                            if m == ftop:
+                                loss[q] += p * 3
+                # meeples bloqués jusqu'à la fin : ils seraient revenus à la fermeture,
+                # en moyenne à mi-chemin du reste de la partie (prix du meeple, ch. 8)
+                for q, m in r["meeples"].items():
+                    free = state.meeples[q]
+                    loss[q] += CONDEMN_MEEPLE * p * (_reserve_value(free + m, tiles_left // 2) - _reserve_value(free, tiles_left // 2))
+                v = sum(l for q, l in loss.items() if q != player) - loss.get(player, 0.0)
+                value += v
+                if detail is not None:
+                    detail.append(dict(kind=kind, cell=c, tiles=len(r["tiles"]), shields=r["shields"],
+                                       meeples=dict(r["meeples"]), p_close=round(p, 3), value=round(v, 2)))
+        return value
+    finally:
+        del board[(x, y)]
+
+
+def _condemn_shift(prob: float, points: float) -> float:
+    """Ajoute `points` (valeur des structures condamnées) à une chance de gagner (0-1)."""
+    if not points or not CONDEMN_WEIGHT:
+        return prob
+    prob = min(max(prob, 1e-4), 1 - 1e-4)
+    z = math.log(prob / (1 - prob)) + CONDEMN_WEIGHT * CONDEMN_SCALE * points
+    return 1.0 / (1.0 + math.exp(-z))
 
 
 def _evaluate_position(state: GameState, player: int) -> float:
@@ -1432,11 +1585,13 @@ def _meeple_options(state: GameState, tile_type: TileType, x: int, y: int,
 
 
 def _generate_smart_moves(state: GameState, tile_type: TileType, player: int,
-                          legal: list, policy: dict = None) -> list:
+                          legal: list, policy: dict = None, condemn: dict = None) -> list:
     """
     Génère les coups candidats priorisés par pertinence stratégique.
     Exclut les coups qui ferment des structures adverses (sauf s'il n'y a pas d'alternative).
+    condemn : {(x, y, rot): points} des coups qui créent une case morte (v3.1.3).
     """
+    condemn = condemn or {}
     moves = []
     excluded_moves = []  # coups catastrophiques gardés en backup
     opponent = 1 - player
@@ -1454,9 +1609,11 @@ def _generate_smart_moves(state: GameState, tile_type: TileType, player: int,
         # v28 : exclure seulement si le BILAN est mauvais (ce qu'on donne à
         # l'adversaire moins ce que le coup nous rapporte), et non sur la seule
         # pénalité : donner 3 points pour en prendre 8 peut être un bon coup.
-        is_catastrophic = opp_penalty + my_bonus <= -15
+        # v3.1.3 : agrandir une ville adverse qu'on condamne n'est pas une catastrophe
+        cv = condemn.get((x, y, rot), 0.0)
+        is_catastrophic = opp_penalty + my_bonus + cv <= -15
 
-        priority = n_neighbors + opp_penalty + my_bonus
+        priority = n_neighbors + opp_penalty + my_bonus + cv
         target = excluded_moves if is_catastrophic else moves
 
         # DEBUG
@@ -1530,6 +1687,15 @@ def _generate_smart_moves(state: GameState, tile_type: TileType, player: int,
                   f"p={pscore(xyr):.0%} ({origin}) — {len(new)} option(s)")
         if added:
             print(f"   🧠 {added} coups ajoutés par le réseau → {len(kept)} candidats")
+    # v3.1.3 : un coup qui condamne une structure adverse est toujours examiné
+    # (la coupure à 40, faite sur le nombre de voisins, l'écartait souvent)
+    if condemn:
+        kept_set = set(kept)
+        for x, y, rot, meeple, _ in moves:
+            if condemn.get((x, y, rot), 0.0) > 0.5 and (x, y, rot, meeple) not in kept_set:
+                kept.append((x, y, rot, meeple))
+                kept_set.add((x, y, rot, meeple))
+                print(f"   ⚔️ Repêché (condamne une structure adverse) : ({x},{y}) rot={rot} {meeple or ''}")
     return kept
 
 
@@ -1566,8 +1732,20 @@ def mcts_search(state: GameState, tile_type: TileType, player: int,
             print(f"   ⚠️ Policy indisponible pour le repêchage : {e}")
             raw_policy = None
 
+    # v3.1.3 : structures condamnées par chaque placement (case morte, calcul exact
+    # sur le sac). Presque toujours vide : la recherche est alors inchangée.
+    condemn = {}
+    if CONDEMN_WEIGHT:
+        for (cx, cy, cr) in legal:
+            v = condemn_value(state, tile_type, cx, cy, cr, player)
+            if v:
+                condemn[(cx, cy, cr)] = v
+        for k, v in condemn.items():
+            print(f"   ⚔️ ({k[0]},{k[1]}) rot={k[2]} crée une case morte : {v:+.1f} pts")
+
     # Générer les coups candidats (filtrés et priorisés)
-    all_moves = _generate_smart_moves(state, tile_type, player, legal, policy=raw_policy)
+    all_moves = _generate_smart_moves(state, tile_type, player, legal, policy=raw_policy,
+                                      condemn=condemn)
 
     if not all_moves:
         all_moves = [(legal[0][0], legal[0][1], legal[0][2], None)]
@@ -1618,6 +1796,9 @@ def mcts_search(state: GameState, tile_type: TileType, player: int,
     # Nombre de tuiles restantes dans la pioche pour calibrer la profondeur de rollout
     rollout_depth = min(len(state.draw_pile), 10)  # max 10 tuiles simulées
 
+    value_mode = neural_eval is not None and getattr(neural_eval, "use_value", True)
+    known_value = {}
+
     sim_count = 0
     while sim_count < simulations and (time.time() - start_time) < time_limit:
         # PUCT (Predictor + UCB) pour choisir le coup à explorer
@@ -1643,16 +1824,26 @@ def mcts_search(state: GameState, tile_type: TileType, player: int,
                 best_ucb = ucb
                 best_move = move
 
+        x, y, rot, meeple = best_move
+
+        # Avec la tête value, l'évaluation d'un coup est toujours la même (aucun
+        # hasard) : on la garde au lieu de recopier la position à chaque visite.
+        # Mêmes valeurs, mêmes visites, beaucoup plus de simulations par seconde.
+        if value_mode and best_move in known_value:
+            move_stats[best_move]["visits"] += 1
+            move_stats[best_move]["wins"] += known_value[best_move]
+            sim_count += 1
+            continue
+
         # Simuler
         sim_state = deepcopy(state)
         sim_state.valid_positions = None
-        x, y, rot, meeple = best_move
         sim_state.place_tile(tile_type, x, y, rot,
                              meeple_player=player if meeple else None,
                              meeple_spot=meeple)
 
         # Évaluation : réseau direct (rapide) ou rollout (lent)
-        if neural_eval is not None and getattr(neural_eval, "use_value", True):
+        if value_mode:
             # Mode AlphaZero : évaluation directe, pas de rollout
             try:
                 state_dict = _state_to_dict(sim_state, player)
@@ -1667,6 +1858,12 @@ def mcts_search(state: GameState, tile_type: TileType, player: int,
             # Milieu de partie sans réseau : rollout tronqué
             score = _fast_rollout(sim_state, (player + 1) % sim_state.num_players,
                                   player, rollout_depth, neural_eval=None)
+
+        # v3.1.3 : une case morte est définitive : sa valeur s'ajoute à toute évaluation
+        if condemn:
+            score = _condemn_shift(score, condemn.get((x, y, rot), 0.0))
+        if value_mode:
+            known_value[best_move] = score
 
         move_stats[best_move]["visits"] += 1
         move_stats[best_move]["wins"] += score
@@ -1780,6 +1977,7 @@ def _endgame_search(state: GameState, tile_type: TileType, player: int,
     print(f"\n🏁 Mode fin de partie: {len(unique_moves)} coups à évaluer")
 
     best_score = -999
+    condemn_cache = {}
     for move in unique_moves:
         x, y, rot, meeple = move
 
@@ -1796,6 +1994,14 @@ def _endgame_search(state: GameState, tile_type: TileType, player: int,
         my_score = sim.scores[player]
         opp_score = sim.scores[opponent]
         diff = my_score - opp_score
+        # v3.1.3 : le décompte immédiat suppose qu'aucune ville ne se fermera plus ;
+        # une case morte ôte pourtant à l'adversaire une fermeture encore possible
+        cv = condemn_cache.get((x, y, rot))
+        if cv is None:
+            cv = condemn_cache[(x, y, rot)] = (
+                condemn_value(state, tile_type, x, y, rot, player) if CONDEMN_WEIGHT else 0.0)
+        if cv:
+            diff = diff + CONDEMN_WEIGHT * cv
 
         edges = rotate_edges(tile_type.edges, rot)
         desc_parts = [f"Position ({x}, {y})", f"rotation {rot} → {edges}"]
@@ -1852,7 +2058,7 @@ def _endgame_search(state: GameState, tile_type: TileType, player: int,
     for i, r in enumerate(results[:3]):
         m = r.get("meeple") or "sans meeple"
         print(f"   {'🥇🥈🥉'[i]} ({r['x']},{r['y']}) rot={r['rotation']} {r['edges']} {m}")
-        print(f"      → Vous: {r['my_final']}pts  Adversaire: {r['opp_final']}pts  Diff: {r['points_bonus']:+d}")
+        print(f"      → Vous: {r['my_final']}pts  Adversaire: {r['opp_final']}pts  Diff: {r['points_bonus']:+g}")
 
     return results
 
@@ -2295,6 +2501,14 @@ def meeple_anchor(tile_type, rotation: int, spot):
 # qu'il propose, on envisage chaque tuile que l'adversaire peut piocher (pondérée par
 # le nombre d'exemplaires restant dans le sac), sa meilleure réponse avec cette tuile,
 # et on juge la position APRÈS cette réponse. C'est l'Expectimax du chapitre 11 du livre.
+#
+# v3.1.3 : désactivé dans l'extension et le serveur (REPLY_SEARCH = False). Chaque coup
+# examiné coûte 5 à 9 s (1 200 à 1 650 réponses adverses jugées) : dans le budget
+# prévu, il n'en examinait que 0 ou 1, déjà 1er du MCTS, et le calcul pouvait
+# s'arrêter au milieu du sac. Aucun gain mesuré en arène (49,8 % sur 200 parties).
+# À reconstruire (réponses choisies par la policy, coups examinés en entier) et à
+# valider en arène avant de le réactiver. arena.py --reply-a le teste toujours.
+REPLY_SEARCH = False
 
 def expectimax_rerank(state, tile_type, player, results, neural_eval=None,
                       top_n: int = 12, time_limit: float = 8.0, leaf: str = "mix"):
@@ -2350,7 +2564,15 @@ def expectimax_rerank(state, tile_type, player, results, neural_eval=None,
             mass += n / total
             if _time.time() - t0 > time_limit:
                 break
-        r["expectimax"] = round(100 * expected / mass, 1) if mass else r["score"]
+        if mass:
+            # v3.1.3 : la case morte reste morte quelle que soit la réponse adverse ;
+            # ni la tête value ni la réponse ne la voient → valeur exacte ajoutée ici
+            cv = condemn_value(state, tile_type, r["x"], r["y"], r["rotation"], player) if CONDEMN_WEIGHT else 0.0
+            if cv:
+                r["condemn"] = round(cv, 1)
+            r["expectimax"] = round(100 * _condemn_shift(expected / mass, cv), 1)
+        else:
+            r["expectimax"] = r["score"]
         if _time.time() - t0 > time_limit:
             break
     examined = [r for r in cands if "expectimax" in r]

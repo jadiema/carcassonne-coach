@@ -76,7 +76,9 @@
       mid: "ℹ️ <strong>{n} tuiles restantes</strong> — les recommandations sont indicatives. " +
            "La fiabilité augmente à mesure que la partie avance.",
       copied: "✅ Copié",
-      saveTitle: "Sauvegarder le JSON",
+      saveTitle: "Télécharger la partie (JSON) dans le dossier Téléchargements du navigateur",
+      saved: "💾 Partie téléchargée : <strong>{f}</strong> (dossier Téléchargements du navigateur).",
+      saveFail: "💾 Téléchargement impossible : {m}",
       disclaimerTitle: "Avertissement : usage et niveau du coach",
       simsIn: "{n} simulations en {s} s",
       noMove: "Aucun placement possible.",
@@ -211,7 +213,9 @@
       mid: "ℹ️ <strong>{n} tiles left</strong> — the recommendations are indicative. " +
            "Their reliability increases as the game goes on.",
       copied: "✅ Copied",
-      saveTitle: "Save the JSON",
+      saveTitle: "Download the game (JSON) to the browser’s Downloads folder",
+      saved: "💾 Game downloaded: <strong>{f}</strong> (browser’s Downloads folder).",
+      saveFail: "💾 Download failed: {m}",
       disclaimerTitle: "Warning: use and level of the coach",
       simsIn: "{n} simulations in {s} s",
       noMove: "No legal placement.",
@@ -297,8 +301,26 @@
   // Erreur venue du moteur (worker, serveur local, background) : { error, code, detail }.
   // Le code est traduit ; le texte brut (français, ou ancien serveur sans code) sert de repli.
   // Renvoie du HTML sûr (le détail technique est échappé).
+  // Serveur local lancé avant la 3.1.2 (toujours en mémoire) : ses erreurs n'ont pas
+  // de « code », seulement un texte français. On le reconnaît pour le traduire.
+  const LEGACY_ERRORS = [
+    [/^Pas de tuile en main/i, "no_tile"],
+    [/^JSON invalide/i, "bad_json"],
+    [/^Analyse refusée/i, "not_finished"],
+    [/^Erreur de chargement\s*:?\s*/i, "load_failed"],
+    [/^Erreur de calcul\s*:?\s*/i, "compute_failed"],
+    [/^Moteur du navigateur\s*:?\s*/i, "engine_failed"],
+  ];
+
   function engineErrorText(resp, fallbackKey) {
-    const code = resp && resp.code;
+    let code = resp && resp.code;
+    if (!code && resp && typeof resp.error === "string") {
+      const hit = LEGACY_ERRORS.find(([re]) => re.test(resp.error));
+      if (hit) {
+        code = hit[1];
+        resp = { ...resp, detail: resp.detail != null ? resp.detail : resp.error.replace(hit[0], "") || "?" };
+      }
+    }
     if (code && I18N.fr["err_" + code] !== undefined) {
       return t("err_" + code, { d: escHtml((resp.detail != null ? resp.detail : resp.error) || "?") });
     }
@@ -397,6 +419,28 @@
     71:{type:"CCFC",shield:false,desc:"Ville 3 côtés"},
     72:{type:"CCFC",shield:true,desc:"Ville 3 côtés (blason)"},
   };
+
+  // Sac transmis au moteur (remainingTiles) : clé = bords (+ « ★ » pour le blason),
+  // comme carcassonne_engine.bag_key. Les deux villes séparées (ids 17-18) ont les
+  // mêmes bords que la ville d'angle : clé « CFFC|sep ».
+  // Les tuiles posées en sont exclues, ainsi que la tuile à jouer (handId), déjà
+  // tirée : même sac que replay_bga.py. La prochaine tuile de l'adversaire y reste :
+  // elle peut encore remplir une case (cases mortes, calcul exact).
+  const ANALYSIS_SIMS = 1000;     // simulations MCTS par analyse (voir requestAnalysis)
+
+  function engineBag(st, handId) {
+    const used = new Set((st.board || []).map(t => t.bgId));
+    (st.moveLog || []).forEach(m => { if (m.bgId) used.add(m.bgId); });
+    if (handId) used.add(Number(handId));
+    const bag = {};
+    for (const [id, info] of Object.entries(TILES_DB)) {
+      if (used.has(Number(id))) continue;
+      const sep = info.type === "CFFC" && /sépar/i.test(info.desc);
+      const key = info.type + (info.shield ? "★" : "") + (sep ? "|sep" : "");
+      bag[key] = (bag[key] || 0) + 1;
+    }
+    return bag;
+  }
 
   const COLOR_NAMES = {
     ff0000:"Rouge","0000ff":"Bleu","008000":"Vert",
@@ -723,16 +767,8 @@
       return { player: ps?.textContent?.trim() || "?", bgId, text: entry.textContent.replace(/\s+/g, " ").trim() };
     }).filter(Boolean);
 
-    // Remaining tiles
-    const usedIds = new Set(boardTiles.map(t => t.bgId));
-    moveLog.forEach(m => { if (m.bgId) usedIds.add(m.bgId); });
-    const remaining = {};
-    for (const [id, info] of Object.entries(TILES_DB)) {
-      if (!usedIds.has(Number(id))) {
-        const key = info.type + (info.shield ? "★" : "");
-        remaining[key] = (remaining[key] || 0) + 1;
-      }
-    }
+    // Tuiles restantes pour le moteur (recalculées à l'analyse si la tuile change)
+    const remaining = engineBag({ board: boardTiles, moveLog }, curId);
 
     // Meeple count
     const meeplesOnBoard = {};
@@ -1570,6 +1606,10 @@
         </div>`;
       }
 
+      // Sac du moteur : sans la tuile analysée (celle du joueur choisi)
+      freshState.remainingTiles = engineBag(freshState, freshState.currentTile && freshState.currentTile.bgId);
+      freshState.remainingCount = Object.values(freshState.remainingTiles).reduce((a, b) => a + b, 0);
+
       // Info sur la tuile analysée
       const tileName = freshState.currentTile?.edges || '?';
       const tileShield = freshState.currentTile?.shield ? ' ★' : '';
@@ -1606,7 +1646,10 @@
       </div>`;
 
       try {
-        const result = await requestAnalysis(freshState, 999999, timeSec, playerIdx);
+        // 1000 simulations (le temps choisi n'est plus qu'une limite) : avec la tête
+        // value, plus de simulations n'améliore pas l'accord avec les joueurs forts
+        // (top 1 : 18,7 % à 1000, 14,3 % à 10 000 ; 491 positions de validation).
+        const result = await requestAnalysis(freshState, ANALYSIS_SIMS, timeSec, playerIdx);
         console.log("🏰 Coach: résultats reçus —", result.stats.simulations, "sim en", result.stats.elapsed + "s");
         resultsDiv.innerHTML = warnings;
         analysisTile = freshState.currentTile || null;
@@ -1646,15 +1689,20 @@
     saveBtn.className = "carc-btn carc-btn-secondary";
     saveBtn.textContent = "💾";
     saveBtn.title = t("saveTitle");
-    saveBtn.addEventListener("click", () => {
+    saveBtn.addEventListener("click", async () => {
       const policy = analysisAllowed();
       if (!policy.ok) {
         resultsDiv.innerHTML = `<div class="carc-error" style="font-size:13px">⏸️ ${policy.reason}</div>`;
         return;
       }
-      if (saveGameJSON()) {
+      // v3.1.3 : on dit toujours ce qui s'est passé (avant : rien en cas d'échec)
+      const r = await saveGameJSON();
+      if (r.ok) {
         saveBtn.textContent = "✅";
         setTimeout(() => { saveBtn.textContent = "💾"; }, 2000);
+        resultsDiv.innerHTML = `<div class="carc-proba-note" style="font-size:12px">${t("saved", { f: escHtml(r.filename) })}</div>`;
+      } else {
+        resultsDiv.innerHTML = `<div class="carc-error" style="font-size:13px">${t("saveFail", { m: r.error })}</div>`;
       }
     });
 
@@ -2023,17 +2071,14 @@
     return m ? m[1] : null;
   }
 
-  function saveGameJSON() {
-    const state = extractFinishedState();      // refuse sans preuve de fin de partie
-    if (state.error) return false;
-    const table = currentTableId();
-    if (table) state._meta.tableId = table;
-    const json = JSON.stringify(state, null, 2);
+  // Le bouton 💾 TÉLÉCHARGE le JSON (dossier Téléchargements du navigateur) : pas de
+  // serveur local. v3.1.3 : dans un replay /tablereplay, le jeu (et donc ce script)
+  // tourne dans un cadre intérieur, où Firefox peut bloquer le téléchargement sans
+  // rien dire (cadre « sandbox » sans allow-downloads). Le fichier est alors confié,
+  // via le script d'arrière-plan, au script de la page principale, qui le télécharge.
+  function downloadJSON(json, filename) {
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const names = state.players.map(p => p.name).join("_vs_");
-    const date = new Date().toISOString().slice(0, 10);
-    const filename = `carcassonne_${names}_t${state.board.length}_${table || date}.json`;
     const a = document.createElement("a");
     a.href = url;
     a.download = filename;
@@ -2041,7 +2086,51 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    return true;
+  }
+
+  if (window === window.top) {
+    // Seul le script d'arrière-plan peut envoyer ce message (runtime.onMessage)
+    browser.runtime.onMessage.addListener(msg => {
+      if (!msg || msg.type !== "download-json") return;
+      if (typeof msg.json !== "string" || typeof msg.filename !== "string") {
+        return Promise.resolve({ ok: false, error: "?" });
+      }
+      try {
+        downloadJSON(msg.json, msg.filename);
+        return Promise.resolve({ ok: true });
+      } catch (e) {
+        return Promise.resolve({ ok: false, error: e.message });
+      }
+    });
+  }
+
+  // Renvoie { ok, filename } ou { ok: false, error } (message affichable, traduit)
+  async function saveGameJSON() {
+    const state = extractFinishedState();      // refuse sans preuve de fin de partie
+    if (state.error) return { ok: false, error: state.error };
+    const table = currentTableId();
+    if (table) state._meta.tableId = table;
+    const json = JSON.stringify(state, null, 2);
+    const names = state.players.map(p => p.name).join("_vs_");
+    const date = new Date().toISOString().slice(0, 10);
+    // caractères interdits dans un nom de fichier (Windows) : le téléchargement échouerait
+    const filename = `carcassonne_${names}_t${state.board.length}_${table || date}.json`
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
+    if (window !== window.top) {
+      try {
+        const r = await browser.runtime.sendMessage({ type: "save-json", json, filename });
+        if (r && r.ok) return { ok: true, filename };
+        console.warn("🏰 Coach : téléchargement par la page principale impossible —", r && r.error);
+      } catch (e) {
+        console.warn("🏰 Coach : téléchargement par la page principale impossible —", e.message);
+      }
+    }
+    try {
+      downloadJSON(json, filename);
+      return { ok: true, filename };
+    } catch (e) {
+      return { ok: false, error: escHtml(e.message || String(e)) };
+    }
   }
 
   // Export automatique : dès que la fin de partie est prouvée (voir finishedProof),
@@ -2064,8 +2153,8 @@
       let done = [];
       try { done = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch {}
       if (done.includes(table)) return;
-      setTimeout(() => {          // laisser BGA finir d'afficher le décompte
-        if (saveGameJSON()) {
+      setTimeout(async () => {    // laisser BGA finir d'afficher le décompte
+        if ((await saveGameJSON()).ok) {
           done.push(table);
           try { localStorage.setItem(KEY, JSON.stringify(done.slice(-2000))); } catch {}
           console.log("🏰 Carcassonne Coach : partie exportée automatiquement (table " + table + ")");

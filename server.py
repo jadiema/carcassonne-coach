@@ -157,10 +157,11 @@ def analyze():
             results = mcts_search(state, state.current_tile, player_idx,
                                   simulations=sims, time_limit=0.7 * time_limit,
                                   neural_eval=neural_evaluator)
-            # v3.0.3 : réponse de l'adversaire (Expectimax sur deux coups)
-            results = E.expectimax_rerank(state, state.current_tile, player_idx, results,
-                                          neural_eval=neural_evaluator, top_n=10,
-                                          time_limit=max(1.5, 0.3 * float(time_limit)), leaf="mix")
+            # Réponse de l'adversaire (Expectimax) : désactivée en 3.1.3 (E.REPLY_SEARCH)
+            if E.REPLY_SEARCH:
+                results = E.expectimax_rerank(state, state.current_tile, player_idx, results,
+                                              neural_eval=neural_evaluator, top_n=10,
+                                              time_limit=max(1.5, 0.3 * float(time_limit)), leaf="mix")
             elapsed = time.time() - start
 
             top_moves = []

@@ -19,8 +19,21 @@ Langue du projet : **français** (code commenté en français, messages et docs 
     intégré au navigateur.
   - `engine_worker.js` + `pyodide/` : Python (Pyodide 0.26.4) + NumPy dans un Web Worker.
   - `browser_coach.py` : même analyse que le serveur, réseau calculé en NumPy.
-- **Moteur** `carcassonne_engine.py` : règles, décompte, MCTS (`mcts_search`), fin de partie
-  exacte (≤ 5 tuiles). Validé : rejoue à l'identique les parties BGA.
+- **Moteur** `carcassonne_engine.py` : règles, décompte, MCTS (`mcts_search`). Fin de partie
+  (≤ 5 tuiles dans le sac) : `_endgame_search` fait le décompte final **juste après le coup**,
+  sans tirer les tuiles restantes ni envisager les réponses : ce n'est **pas** une recherche
+  exacte. Cases mortes (case qu'aucune tuile du sac ne peut remplir, calcul exact) :
+  `condemn_value`, utilisé par le générateur de coups, le MCTS, `expectimax_rerank` et la fin de
+  partie (`CONDEMN_WEIGHT`, variable `CARCASSONNE_CONDEMN`, 0 = coupé). Poids **0,5** : choisi
+  sur les 15 parties de validation (meilleur accord avec les joueurs forts que 1 ou 0), **à
+  confirmer sur des parties nouvelles**. `expectimax_rerank` (réponse de l'adversaire) est
+  **désactivé** dans l'extension et le serveur (`REPLY_SEARCH = False`) : trop lent (5 à 9 s
+  par coup examiné), sans gain mesuré en arène ; à reconstruire avant de le réactiver.
+  Avec la tête value, le MCTS garde la valeur de chaque coup déjà évalué (aucun hasard :
+  mêmes visites, plus rapide). L'extension demande **1000 simulations** (`ANALYSIS_SIMS`) ;
+  le temps choisi n'est qu'une limite : au-delà, l'accord avec les joueurs forts baisse. Sac au format de l'extension (`remainingTiles`) :
+  clés de `bag_key` (bords + ★ ; « CFFC|sep » = deux villes séparées, ≠ ville d'angle), sans
+  la tuile à jouer, comme `replay_bga.py`. Validé : rejoue à l'identique les parties BGA.
 - **Réseau** `neural_evaluator.py` (PyTorch) : encodeur 24 canaux, tête policy (case ×
   4 rotations) utilisée par le MCTS ; tête value **utilisée par la recherche depuis la v3.0.3** (réseau v33 entraîné sur l'auto-jeu :
   +74 Elo contre la v33 sans value, +69 Elo contre la v28 de la 3.0.2, matchs de 200 parties).
@@ -54,6 +67,8 @@ python evaluate_model.py parties --step 2          # banc de test : top1/top3 vs
 python verify_torch_free.py parties                # réseau NumPy = réseau PyTorch
 node --test tests/probabilites.test.js tests/tuiles.test.js   # tests de l'extension
 python tests/test_holes.py                         # trous du plateau
+python tests/test_positions.py                     # batterie positions_tests/ + cases mortes
+python extraire_position.py partie.json 54 positions_tests/x.json --attendus 7,1,3   # nouvelle position (sans pseudo)
 ```
 
 ## État actuel (3.1.2)

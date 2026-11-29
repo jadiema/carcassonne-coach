@@ -73,11 +73,11 @@ L’interface existe en français et en anglais : cliquer sur le drapeau du pann
 ```
 
 - **L’extension** lit la position sur BGA : plateau, tuile en main, cases libres, tuiles restantes, scores et meeples.
-- **Le moteur Python** (`carcassonne_engine.py`) tourne dans le navigateur grâce à Pyodide 0.26.4. Il génère les coups légaux, puis lance le MCTS pendant le temps choisi. Les coups sont classés par nombre de visites, et le prix d’un meeple immobilisé est pris en compte.
+- **Le moteur Python** (`carcassonne_engine.py`) tourne dans le navigateur grâce à Pyodide 0.26.4. Il génère les coups légaux, puis lance le MCTS : 1000 simulations, le temps choisi n’étant qu’une limite (davantage de simulations n’améliore pas l’accord avec les joueurs forts). Les coups sont classés par nombre de visites, et le prix d’un meeple immobilisé est pris en compte.
 - **Le réseau** (`carcassonne_model.pt`, lu sans PyTorch par `torch_free.py`) fournit :
   - une **politique** : une probabilité pour chaque (case, rotation), qui oriente l’exploration ;
   - une **valeur** : la chance de victoire, qui juge les positions dans la recherche.
-- **La réponse de l’adversaire** (`expectimax_rerank`) départage les meilleurs coups en regardant aussi le coup suivant de l’adversaire (Expectimax sur deux coups), avec une chance de fermer les villes calculée sur le sac et les fusions de villes.
+- **La réponse de l’adversaire** (`expectimax_rerank`, Expectimax sur deux coups) existe dans le moteur mais **n’est pas utilisée** par l’extension : trop lente pour le temps d’analyse, elle n’examinait qu’un coup, voire aucun, sans gain mesuré en arène. Elle sera reconstruite et validée en arène avant d’être réactivée.
 
 ## Serveur local (facultatif)
 
@@ -102,7 +102,7 @@ python replay_bga.py parties
 
 Chaque partie doit afficher `✅ … rejouée à l’identique` : le rejeu refait tous les coups et compare les scores finaux à ceux de BGA. Les parties en échec sont écartées de l’entraînement.
 
-**Parties en tuiles « 1re édition ».** Dans les replays, BGA affiche l’édition choisie par les joueurs ; l’extension ne reconnaît pas ces images. `replay_bga.py` retrouve alors les tuiles par déduction et apprend la correspondance image → type dans `ed1_art_table.json`. Relancer le contrôle une seconde fois permet souvent de rejouer les parties qui avaient échoué.
+**Parties en tuiles « 1re édition ».** Dans les replays, BGA affiche l’édition choisie par les joueurs. Depuis la 3.1.2, l’extension reconnaît ces images (plateau, tuile en main, sac) ; le journal exporté, lui, ne contient pas l’identifiant de ces tuiles : `replay_bga.py` retrouve alors les tuiles par déduction et apprend la correspondance image → type dans `ed1_art_table.json`. Relancer le contrôle une seconde fois permet souvent de rejouer les parties qui avaient échoué.
 
 > Le contenu de `parties/` n’est pas versionné : ce sont les parties d’autres joueurs, avec leurs pseudos. Seul `carcassonne_model.validation.json` (liste des parties de validation) est suivi.
 
@@ -231,9 +231,10 @@ carcassonne-coach/
 
 ## Historique et état actuel
 
+- **3.1.2** : tuiles « 1re édition » reconnues, nombre de tuiles restantes identique à celui de BGA, messages d’erreur en français et en anglais.
 - **3.1.1** : bouton et pastilles « 📖 ch. N » vers le livre, page de bienvenue à l’installation, onglet Probabilités à gauche.
 - **3.1.0** : onglet Probabilités (chapitres 1 à 3 du livre : familles, entropie, trous du plateau), en-tête synchronisé avec le replay.
-- **3.0.4** : analyse strictement réservée aux parties terminées et aux replays, contrôlée aussi par le moteur ; réseau v33 avec tête valeur, entraîné sur 10 000 parties d’auto-jeu (**+69 Elo** contre le réseau v28 de la 3.0.2, 200 parties) ; réponse de l’adversaire ; tuile dessinée dans la bonne orientation.
+- **3.0.4** : analyse strictement réservée aux parties terminées et aux replays, contrôlée aussi par le moteur ; réseau v33 avec tête valeur, entraîné sur 10 000 parties d’auto-jeu (**+69 Elo** contre le réseau v28 de la 3.0.2, 200 parties) ; réponse de l’adversaire (sans gain mesuré, désactivée à partir de la 3.1.3) ; tuile dessinée dans la bonne orientation.
 - **3.0.2** : première version signée, tout le calcul dans le navigateur, interface français / anglais (retirée au profit de la 3.0.4).
 - **v32** : MCTS classé par visites et prix du meeple ; l’accord avec les joueurs forts passe d’environ 13 % à 25 % en top 1.
 - **v28** : politique à 4 rotations, contrôle de cohérence des rotations.
@@ -245,7 +246,7 @@ Données : 401 parties humaines rejouées à l’identique, dont des parties en 
 ## Limites connues
 
 - **Début de partie** : avec beaucoup de tuiles restantes, les coups raisonnables sont proches et leur ordre tient en partie au hasard des simulations.
-- **Plans à plusieurs coups** : partages, jonctions futures et blocages restent difficiles à voir au-delà de la réponse de l’adversaire.
+- **Plans à plusieurs coups** : partages, jonctions futures et blocages restent difficiles à voir : le moteur ne regarde pas la réponse de l’adversaire.
 - **Vitesse** : moteur en Python pur, plus lent encore dans le navigateur ; le serveur local va environ deux fois plus vite.
 - **Variantes** : seul le jeu de base à 2 joueurs est pris en charge.
 

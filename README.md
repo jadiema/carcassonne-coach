@@ -73,11 +73,11 @@ The interface is available in French and English: click the flag in the panel to
 ```
 
 - **The extension** reads the position on BGA: board, tile in hand, free squares, remaining tiles, scores and meeples.
-- **The Python engine** (`carcassonne_engine.py`) runs in the browser thanks to Pyodide 0.26.4. It generates the legal moves, then runs the MCTS for the chosen time. Moves are ranked by number of visits, and the price of a tied-up meeple is taken into account.
+- **The Python engine** (`carcassonne_engine.py`) runs in the browser thanks to Pyodide 0.26.4. It generates the legal moves, then runs the MCTS: 1,000 simulations, the chosen time being only a limit (more simulations do not improve agreement with strong players). Moves are ranked by number of visits, and the price of a tied-up meeple is taken into account.
 - **The network** (`carcassonne_model.pt`, read without PyTorch by `torch_free.py`) provides:
   - a **policy**: a probability for each (square, rotation), which steers the exploration;
   - a **value**: the chance of winning, which judges positions in the search.
-- **The opponent’s reply** (`expectimax_rerank`) breaks ties between the best moves by also looking at the opponent’s next move (two-move Expectimax), with a chance of closing cities computed from the bag and city merges.
+- **The opponent’s reply** (`expectimax_rerank`, two-move Expectimax) exists in the engine but **is not used** by the extension: too slow for the analysis time, it examined one move or none, with no gain measured in the arena. It will be rebuilt and validated in the arena before being switched back on.
 
 ## Local server (optional)
 
@@ -102,7 +102,7 @@ python replay_bga.py parties
 
 Each game must show `✅ … rejouée à l’identique`: the replay redoes every move and compares the final scores with BGA’s. Games that fail are left out of training.
 
-**Games with “1st edition” tiles.** In replays, BGA shows the edition chosen by the players; the extension does not recognise these images. `replay_bga.py` then identifies the tiles by deduction and learns the image → type mapping in `ed1_art_table.json`. Running the check a second time often replays the games that had failed.
+**Games with “1st edition” tiles.** In replays, BGA shows the edition chosen by the players. Since 3.1.2 the extension recognises these images (board, tile in hand, bag); the exported log, however, does not contain these tiles’ identifiers: `replay_bga.py` then identifies the tiles by deduction and learns the image → type mapping in `ed1_art_table.json`. Running the check a second time often replays the games that had failed.
 
 > The content of `parties/` is not versioned: these are other players’ games, with their usernames. Only `carcassonne_model.validation.json` (the list of validation games) is tracked.
 
@@ -231,9 +231,10 @@ carcassonne-coach/
 
 ## History and current state
 
+- **3.1.2**: “1st edition” tiles recognised, number of tiles left identical to BGA’s, error messages in French and English.
 - **3.1.1**: button and “📖 ch. N” badges pointing to the book, welcome page on installation, Probabilities tab on the left.
 - **3.1.0**: Probabilities tab (chapters 1 to 3 of the book: families, entropy, holes on the board), header synchronised with the replay.
-- **3.0.4**: analysis strictly limited to finished games and replays, also enforced by the engine; network v33 with a value head, trained on 10,000 self-play games (**+69 Elo** against network v28 of 3.0.2, 200 games); opponent’s reply; tile drawn in the correct orientation.
+- **3.0.4**: analysis strictly limited to finished games and replays, also enforced by the engine; network v33 with a value head, trained on 10,000 self-play games (**+69 Elo** against network v28 of 3.0.2, 200 games); opponent’s reply (no measured gain, switched off from 3.1.3); tile drawn in the correct orientation.
 - **3.0.2**: first signed version, all computation in the browser, French / English interface (withdrawn in favour of 3.0.4).
 - **v32**: MCTS ranked by visits and price of the meeple; agreement with strong players goes from about 13% to 25% in top 1.
 - **v28**: 4-rotation policy, rotation consistency check.
@@ -245,7 +246,7 @@ Data: 401 human games replayed exactly, including games with 1st-edition tiles, 
 ## Known limitations
 
 - **Opening**: with many tiles left, reasonable moves are close and their order partly depends on the randomness of the simulations.
-- **Multi-move plans**: sharing, future junctions and blocks remain hard to see beyond the opponent’s reply.
+- **Multi-move plans**: sharing, future junctions and blocks remain hard to see: the engine does not look at the opponent’s reply.
 - **Speed**: pure-Python engine, slower still in the browser; the local server is about twice as fast.
 - **Variants**: only the 2-player base game is supported.
 

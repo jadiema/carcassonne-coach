@@ -358,7 +358,7 @@ def main():
     for p in paths:
         rep = {}
         try:
-            data = json.load(open(p, encoding="utf-8"))
+            data = json.load(open(p, encoding="utf-8-sig"))   # exports avec ou sans BOM
             if not data.get("rawLog"):
                 skipped += 1          # ancien export : rien à rejouer, on n'encombre pas la sortie
                 continue
