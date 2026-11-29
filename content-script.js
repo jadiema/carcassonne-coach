@@ -79,6 +79,7 @@
       saveTitle: "Télécharger la partie (JSON) dans le dossier Téléchargements du navigateur",
       saved: "💾 Partie téléchargée : <strong>{f}</strong> (dossier Téléchargements du navigateur).",
       saveFail: "💾 Téléchargement impossible : {m}",
+      savedClipboard: "📋 Téléchargement impossible dans ce cadre de BGA : la partie a été <strong>copiée dans le presse-papiers</strong>. Collez-la dans un éditeur de texte et enregistrez-la sous <strong>{f}</strong>.",
       disclaimerTitle: "Avertissement : usage et niveau du coach",
       simsIn: "{n} simulations en {s} s",
       noMove: "Aucun placement possible.",
@@ -216,6 +217,7 @@
       saveTitle: "Download the game (JSON) to the browser’s Downloads folder",
       saved: "💾 Game downloaded: <strong>{f}</strong> (browser’s Downloads folder).",
       saveFail: "💾 Download failed: {m}",
+      savedClipboard: "📋 Downloading is not possible in this BGA frame: the game has been <strong>copied to the clipboard</strong>. Paste it into a text editor and save it as <strong>{f}</strong>.",
       disclaimerTitle: "Warning: use and level of the coach",
       simsIn: "{n} simulations in {s} s",
       noMove: "No legal placement.",
@@ -1700,7 +1702,8 @@
       if (r.ok) {
         saveBtn.textContent = "✅";
         setTimeout(() => { saveBtn.textContent = "💾"; }, 2000);
-        resultsDiv.innerHTML = `<div class="carc-proba-note" style="font-size:12px">${t("saved", { f: escHtml(r.filename) })}</div>`;
+        const key = r.how === "clipboard" ? "savedClipboard" : "saved";
+        resultsDiv.innerHTML = `<div class="carc-proba-note" style="font-size:12px">${t(key, { f: escHtml(r.filename) })}</div>`;
       } else {
         resultsDiv.innerHTML = `<div class="carc-error" style="font-size:13px">${t("saveFail", { m: r.error })}</div>`;
       }
@@ -2072,21 +2075,11 @@
   }
 
   // Le bouton 💾 TÉLÉCHARGE le JSON (dossier Téléchargements du navigateur) : pas de
-  // serveur local. v3.1.3 : dans un replay /tablereplay, le jeu (et donc ce script)
-  // tourne dans un cadre intérieur, où Firefox peut bloquer le téléchargement sans
-  // rien dire (cadre « sandbox » sans allow-downloads). Le fichier est alors confié,
-  // via le script d'arrière-plan, au script de la page principale, qui le télécharge.
-  function downloadJSON(json, filename) {
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  }
+  // serveur local. Le téléchargement lui-même est dans telechargement.js (lien jamais
+  // inséré dans la page : le routeur de BGA interceptait le clic et naviguait vers
+  // une adresse inexistante). Dans un cadre intérieur (/tablereplay), le fichier est
+  // confié, via le script d'arrière-plan, au script de la page principale.
+  const TL = CarcTelechargement;
 
   if (window === window.top) {
     // Seul le script d'arrière-plan peut envoyer ce message (runtime.onMessage)
@@ -2096,7 +2089,7 @@
         return Promise.resolve({ ok: false, error: "?" });
       }
       try {
-        downloadJSON(msg.json, msg.filename);
+        TL.downloadText(document, window, msg.json, msg.filename);
         return Promise.resolve({ ok: true });
       } catch (e) {
         return Promise.resolve({ ok: false, error: e.message });
@@ -2105,7 +2098,8 @@
   }
 
   // Renvoie { ok, filename } ou { ok: false, error } (message affichable, traduit)
-  async function saveGameJSON() {
+  //   auto : export automatique (sans clic) : pas de repli sur le presse-papiers
+  async function saveGameJSON({ auto = false } = {}) {
     const state = extractFinishedState();      // refuse sans preuve de fin de partie
     if (state.error) return { ok: false, error: state.error };
     const table = currentTableId();
@@ -2116,21 +2110,12 @@
     // caractères interdits dans un nom de fichier (Windows) : le téléchargement échouerait
     const filename = `carcassonne_${names}_t${state.board.length}_${table || date}.json`
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
-    if (window !== window.top) {
-      try {
-        const r = await browser.runtime.sendMessage({ type: "save-json", json, filename });
-        if (r && r.ok) return { ok: true, filename };
-        console.warn("🏰 Coach : téléchargement par la page principale impossible —", r && r.error);
-      } catch (e) {
-        console.warn("🏰 Coach : téléchargement par la page principale impossible —", e.message);
-      }
-    }
-    try {
-      downloadJSON(json, filename);
-      return { ok: true, filename };
-    } catch (e) {
-      return { ok: false, error: escHtml(e.message || String(e)) };
-    }
+    const r = await TL.saveFile({
+      doc: document, win: window, inFrame: window !== window.top, text: json, filename, clipboard: !auto,
+      relay: ({ text, filename: f }) => browser.runtime.sendMessage({ type: "save-json", json: text, filename: f }),
+    });
+    if (r.why) console.warn("🏰 Coach : téléchargement par la page principale impossible —", r.why);
+    return r.ok ? { ok: true, filename, how: r.how } : { ok: false, error: escHtml(r.error) };
   }
 
   // Export automatique : dès que la fin de partie est prouvée (voir finishedProof),
@@ -2154,7 +2139,7 @@
       try { done = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch {}
       if (done.includes(table)) return;
       setTimeout(async () => {    // laisser BGA finir d'afficher le décompte
-        if ((await saveGameJSON()).ok) {
+        if ((await saveGameJSON({ auto: true })).ok) {
           done.push(table);
           try { localStorage.setItem(KEY, JSON.stringify(done.slice(-2000))); } catch {}
           console.log("🏰 Carcassonne Coach : partie exportée automatiquement (table " + table + ")");

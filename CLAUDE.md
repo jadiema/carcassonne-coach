@@ -13,6 +13,9 @@ Langue du projet : **français** (code commenté en français, messages et docs 
   - `content-script.js` : lit la position sur BGA, panneau du coach (onglets Probabilités et
     Analyse), bouton DISCLAIMER.
   - `probabilites.js` : calculs de l'onglet Probabilités (chapitres 1 à 3 du livre).
+  - `telechargement.js` : bouton 💾 (lien de téléchargement jamais inséré dans la page : le
+    routeur de BGA interceptait le clic ; cadre intérieur → page principale via le script
+    d'arrière-plan ; sinon presse-papiers) ; testé par `tests/telechargement.test.js`.
   - `tuiles.js` : reconnaissance des tuiles (planches 1re et 2e édition, rotation, tuiles tirées
     visibles ou cachées), sans DOM ; testé par `tests/tuiles.test.js`.
   - `background.js` : utilise le serveur local s'il tourne (port 5555), sinon le moteur
@@ -65,7 +68,7 @@ python selfplay.py --workers 4                     # auto-jeu (la nuit ; Ctrl+C 
 python neural_evaluator.py train parties 30        # entraînement (humain + auto-jeu)
 python evaluate_model.py parties --step 2          # banc de test : top1/top3 vs joueurs forts
 python verify_torch_free.py parties                # réseau NumPy = réseau PyTorch
-node --test tests/probabilites.test.js tests/tuiles.test.js   # tests de l'extension
+node --test tests/probabilites.test.js tests/tuiles.test.js tests/telechargement.test.js   # tests de l'extension
 python tests/test_holes.py                         # trous du plateau
 python tests/test_positions.py                     # batterie positions_tests/ + cases mortes
 python extraire_position.py partie.json 54 positions_tests/x.json --attendus 7,1,3   # nouvelle position (sans pseudo)

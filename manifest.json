@@ -35,6 +35,7 @@
         "livre.js",
         "probabilites.js",
         "tuiles.js",
+        "telechargement.js",
         "content-script.js"
       ],
       "css": [
