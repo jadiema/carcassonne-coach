@@ -14,7 +14,7 @@ This repository accompanies the book *Rethinking Carcassonne – From Chance to 
 
 **Rethinking Carcassonne – From Chance to Artificial Intelligence** (Éditions Jadiema)
 
-Forewords by Nazario77, 2026 World Champion, and Boulym, French Champion 2025 and 2026
+Forewords by nazario77, 2026 World Champion, and Boulym, French Champion 2025 and 2026
 
 > **How do you play Carcassonne well? Chance is not fate. It can be counted.**
 >
@@ -166,7 +166,7 @@ The validation list (`carcassonne_model.validation.json`) contains only table nu
 | `prix_meeple.py` | Follows each meeple from placement to return: yield (points per turn tied up) by phase, structure and meeple supply | `python prix_meeple.py parties` |
 | `prix_tuile_blocage.py` | Price of the blocking tile | `python prix_tuile_blocage.py parties` |
 | `stats_tuiles.py` | Tile statistics | `python stats_tuiles.py parties` |
-| `virage_premier_tour.py` | First turn with a simple curve: how long a meeple placed on the road stays tied up, or how often the curve is played without a meeple (the « coup de Nazario ») | `python virage_premier_tour.py parties` |
+| `virage_premier_tour.py` | First turn with a simple curve: how long a meeple placed on the road stays tied up, or how often the curve is played without a meeple (the « coup de nazario ») | `python virage_premier_tour.py parties` |
 | `bayes_paysans.py` | Looks for two player styles (aggressive / cautious) in the fields with a mixture of binomial distributions (EM algorithm) | `python bayes_paysans.py parties` |
 | `diag_rotation.py` | Diagnoses the rotation convention of the data augmentation | `python diag_rotation.py parties` |
 | `check_spots.py` | Checks the table of BGA meeple spots | `python check_spots.py parties` |

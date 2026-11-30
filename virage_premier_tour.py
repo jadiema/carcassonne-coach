@@ -7,7 +7,7 @@ Pour chaque partie rejouée exactement, on regarde le premier coup de chaque jou
 Si la tuile est un virage simple (deux routes sur des côtés voisins, sans ville ni abbaye) :
   - avec un meeple sur la route : on mesure le nombre de tours de ce joueur avant que la route
     ne se ferme, ou on note qu'elle ne s'est jamais fermée (meeple bloqué jusqu'à la fin) ;
-  - sans meeple : on compte simplement le cas (le « coup de Nazario »).
+  - sans meeple : on compte simplement le cas (le « coup de nazario »).
 """
 import json, sys, glob, os
 from statistics import mean, median

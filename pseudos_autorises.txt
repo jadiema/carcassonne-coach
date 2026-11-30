@@ -2,5 +2,5 @@
 # nommées dans le dépôt (auteur, préfaciers du livre). Un pseudo par ligne ; la casse
 # n'a pas d'importance ; les lignes vides et celles qui commencent par # sont ignorées.
 Jadiema
-Nazario77
+nazario77
 Boulym

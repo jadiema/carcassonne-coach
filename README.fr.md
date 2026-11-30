@@ -14,7 +14,7 @@ Ce dépôt accompagne le livre *Carcassonne, le jeu autrement – Du hasard à l
 
 **Carcassonne, le jeu autrement – Du hasard à l’intelligence artificielle** (Éditions Jadiema)
 
-Préfaces de Nazario77, champion du monde 2026, et de Boulym, champion de France 2025 et 2026
+Préfaces de nazario77, champion du monde 2026, et de Boulym, champion de France 2025 et 2026
 
 > **Comment bien jouer à Carcassonne ? Le hasard n’est pas une fatalité. Il se compte.**
 >
@@ -166,7 +166,7 @@ La liste de validation (`carcassonne_model.validation.json`) ne contient que des
 | `prix_meeple.py` | Suit chaque meeple de sa pose à son retour : rendement (points par tour bloqué) selon la phase, la structure et le stock de meeples | `python prix_meeple.py parties` |
 | `prix_tuile_blocage.py` | Prix de la tuile de blocage | `python prix_tuile_blocage.py parties` |
 | `stats_tuiles.py` | Statistiques des tuiles | `python stats_tuiles.py parties` |
-| `virage_premier_tour.py` | Premier tour avec un virage simple : durée de blocage d’un meeple posé sur la route, ou fréquence du virage posé sans meeple (le « coup de Nazario ») | `python virage_premier_tour.py parties` |
+| `virage_premier_tour.py` | Premier tour avec un virage simple : durée de blocage d’un meeple posé sur la route, ou fréquence du virage posé sans meeple (le « coup de nazario ») | `python virage_premier_tour.py parties` |
 | `bayes_paysans.py` | Cherche deux styles de joueurs (agressif / prudent) dans les prés par un mélange de lois binomiales (algorithme EM) | `python bayes_paysans.py parties` |
 | `diag_rotation.py` | Diagnostic de la convention de rotation de l’augmentation des données | `python diag_rotation.py parties` |
 | `check_spots.py` | Vérifie la table des emplacements de meeples BGA | `python check_spots.py parties` |
